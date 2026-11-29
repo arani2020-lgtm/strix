@@ -26,7 +26,11 @@ class CustomBuildHook(BuildHookInterface):  # type: ignore[type-arg]
             return
 
         root = Path(self.root)
-        executable = "strix-tui.exe" if os.name == "nt" else "strix-tui"
+        # Cross-builds (GOOS set by the caller) must ship the target OS's
+        # binary name, not the build host's: a windows-targeted wheel always
+        # bundles ``strix-tui.exe`` even when built on Linux CI runners.
+        target_goos = os.environ.get("GOOS") or ("windows" if os.name == "nt" else "linux")
+        executable = "strix-tui.exe" if target_goos == "windows" else "strix-tui"
         output = root / "build" / "sidecar" / executable
         output.parent.mkdir(parents=True, exist_ok=True)
 
